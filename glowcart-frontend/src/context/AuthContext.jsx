@@ -15,18 +15,19 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (user) {
       localStorage.setItem("glow_user", JSON.stringify(user));
-      // attach token to axios
-      if (user.token) {
-        api.defaults.headers.common["Authorization"] = `Bearer ${user.token}`;
-      }
+      api.defaults.headers.common["Authorization"] = `Bearer ${user.token}`;
     } else {
       localStorage.removeItem("glow_user");
+      delete api.defaults.headers.common["Authorization"];
     }
   }, [user]);
 
   const login = async (email, password) => {
     const res = await api.post("/auth/login", { email, password });
-    const payload = { token: res.data.token, info: res.data.user };
+    const payload = {
+      token: res.data.token,
+      info: res.data.user, // ✅ matches backend
+    };
     setUser(payload);
     return payload;
   };
@@ -35,7 +36,11 @@ export function AuthProvider({ children }) {
     await api.post("/auth/register", { name, email, password });
   };
 
-  const logout = () => setUser(null);
+  const logout = () => {
+    setUser(null);
+    localStorage.removeItem("glow_user");
+    delete api.defaults.headers.common["Authorization"];
+  };
 
   return (
     <AuthContext.Provider value={{ user, login, register, logout }}>
